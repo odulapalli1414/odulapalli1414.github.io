@@ -25,6 +25,8 @@ const vertexShader = /* glsl */ `
   uniform float uPR;
   uniform vec3 uMouse;
   uniform float uMouseOn;
+  uniform float uRadius;
+  uniform float uPush;
   uniform vec3 uC1;
   uniform vec3 uC2;
   uniform vec3 uC3;
@@ -92,9 +94,9 @@ const vertexShader = /* glsl */ `
     // Cursor pushes particles away
     vec2 d = world.xy - uMouse.xy;
     float dist = length(d);
-    float force = smoothstep(1.35, 0.0, dist) * uMouseOn;
-    world.xy += normalize(d + 0.0001) * force * 0.6;
-    world.z += force * 0.8;
+    float force = smoothstep(uRadius, 0.0, dist) * uMouseOn;
+    world.xy += normalize(d + 0.0001) * force * uPush;
+    world.z += force * uPush * 1.3;
 
     vec4 mv = viewMatrix * world;
     gl_Position = projectionMatrix * mv;
@@ -168,6 +170,9 @@ function Particles({ geometry, mobile, reduced }: { geometry: THREE.BufferGeomet
           uPR: { value: Math.min(gl.getPixelRatio(), 2) },
           uMouse: { value: new THREE.Vector3(99, 99, 0) },
           uMouseOn: { value: 0 },
+          // Phones show the name smaller, so the push is smaller to match
+          uRadius: { value: mobile ? 0.55 : 1.35 },
+          uPush: { value: mobile ? 0.3 : 0.6 },
           uDim: { value: 1 },
           uC1: { value: new THREE.Color("#7fc6ff") },
           uC2: { value: new THREE.Color("#ffb547") },
@@ -192,7 +197,7 @@ function Particles({ geometry, mobile, reduced }: { geometry: THREE.BufferGeomet
     }
 
     // Cursor position on the z = 0 plane
-    if (store.pointer.active && !mobile) {
+    if (store.pointer.active) {
       v.set(store.pointer.x, store.pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
       const k = -camera.position.z / v.z;
       m.lerp(v.multiplyScalar(k).add(camera.position), 0.25);

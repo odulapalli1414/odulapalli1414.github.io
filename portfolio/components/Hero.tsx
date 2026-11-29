@@ -12,15 +12,16 @@ export default function Hero() {
   const d = 2.1;
   const found = useFoundName();
   return (
-    <section id="top" className="relative flex min-h-[100svh] flex-col justify-end">
-      <p className="pointer-events-none absolute inset-x-0 top-[17%] hidden text-center text-sm text-muted md:block">
+    <section id="top" className="relative flex min-h-[100svh] flex-col justify-end pt-[44svh] md:pt-0">
+      <p className="pointer-events-none absolute inset-x-0 top-[35svh] text-center text-sm text-muted md:top-[17%]">
         <motion.span
           className="inline-block"
           initial={{ opacity: 0, y: 0 }}
           animate={found ? { opacity: 0, y: -8 } : { opacity: 1, y: 0 }}
           transition={found ? { delay: 1.2, duration: 0.8 } : { delay: d + 1.2, duration: 1 }}
         >
-          Move your cursor through the name
+          <span className="hidden [@media(pointer:fine)]:inline">Move your cursor through the name</span>
+          <span className="[@media(pointer:fine)]:hidden">Drag your finger across the name</span>
         </motion.span>
       </p>
 
@@ -101,9 +102,11 @@ function useFoundName() {
   useEffect(() => {
     let raf = 0;
     const check = () => {
-      const { x, y, active } = store.pointer;
+      const { x, y, active, demo } = store.pointer;
       // The name sits roughly in this band of the screen while the intro scene is showing
-      if (active && store.introStart >= 0 && store.scene < 0.3 && Math.abs(x) < 0.8 && y > -0.02 && y < 0.52) {
+      const phone = window.innerWidth < 768;
+      const inBand = phone ? Math.abs(x) < 0.95 && y > 0.3 && y < 0.62 : Math.abs(x) < 0.8 && y > -0.02 && y < 0.52;
+      if (active && !demo && store.introStart >= 0 && store.scene < 0.3 && inBand) {
         setFound(true);
         return;
       }

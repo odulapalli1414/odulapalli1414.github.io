@@ -27,12 +27,13 @@ export const desktopPlacement = [
   { x: 3.2, y: 0, s: 1 },
 ];
 
-export const mobilePlacement = [{ x: 0, y: 1.35, s: 0.34 }, ...Array.from({ length: 8 }, () => ({ x: 0, y: 2.1, s: 0.5 }))];
+export const mobilePlacement = [{ x: 0, y: 1.9, s: 0.34 }, ...Array.from({ length: 8 }, () => ({ x: 0, y: 2.1, s: 0.5 }))];
 
 /** Shared, mutable state read inside animation frames (kept out of React to avoid re-renders). */
 export const store = {
   scene: 0,
-  pointer: { x: 0, y: 0, active: false },
+  // `demo` is true while the automatic touch-screen sweep is driving the pointer
+  pointer: { x: 0, y: 0, active: false, demo: false },
   introStart: -1,
   lenis: null as Lenis | null,
 };
