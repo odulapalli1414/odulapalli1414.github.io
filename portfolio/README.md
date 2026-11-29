@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# odulapalli1414.github.io
 
-## Getting Started
+Personal portfolio of Odulapalli Hitesh, built with Next.js, React Three Fiber and Tailwind CSS. It is exported as static HTML and deployed to GitHub Pages by the workflow in `.github/workflows/deploy.yml` on every push to `main`.
 
-First, run the development server:
+## Run locally
 
 ```bash
+cd portfolio
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Edit content
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All text (intro, work case studies, skills, projects, links) lives in `lib/content.ts`.
 
-## Learn More
+- Add a side project: add an entry to the `projects` array.
+- Add a resume: put `resume.pdf` in `public/` and set `resume: "/resume.pdf"` in `profile`.
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `components/experience/ParticleField.tsx`: the WebGL particle field. 16,000 particles morph between nine shapes (your name, an AI core, the connector network, microservices, the agent pipeline, a galaxy, a wave, a torus knot and an @) as you scroll, using a custom GLSL shader.
+- `lib/shapes.ts`: the point clouds for each shape.
+- `lib/scenes.ts`: the scene order and where each shape sits on screen.
+- `components/experience/`: smooth scrolling (Lenis), the loading intro, custom cursor, section rail and the Ctrl+K command palette.
+- `components/*.tsx`: page sections, including the interactive terminal and the work demos.
