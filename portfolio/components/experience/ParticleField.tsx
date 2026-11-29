@@ -4,15 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
-  agentShape,
-  connectorShape,
-  coreShape,
-  galaxyShape,
-  knotShape,
+  brainShape,
+  capShape,
+  gearShape,
+  globeShape,
+  laptopShape,
+  ragShape,
   scatterShape,
-  servicesShape,
   textShape,
-  waveShape,
 } from "@/lib/shapes";
 import { desktopPlacement, mobilePlacement, store } from "@/lib/scenes";
 
@@ -63,13 +62,15 @@ const vertexShader = /* glsl */ `
     vec3 p = position;
     float burst = 0.0;
     float t;
-    t = seg(0.0); p = mix(p, rotY(aS1, ang), t); burst += sin(t * 3.14159);
-    t = seg(1.0); p = mix(p, rotX(rotY(aS2, ang), 0.25), t); burst += sin(t * 3.14159);
-    t = seg(2.0); p = mix(p, rotY(aS3, ang * 0.6), t); burst += sin(t * 3.14159);
-    t = seg(3.0); p = mix(p, rotX(rotY(aS4, sin(uTime * 0.25) * 0.6 + 0.35), 0.15), t); burst += sin(t * 3.14159);
-    t = seg(4.0); p = mix(p, rotX(rotY(aS5, ang * 0.8), 0.6), t); burst += sin(t * 3.14159);
-    t = seg(5.0); p = mix(p, rotX(rotY(aS6, ang * 0.4), 0.5), t); burst += sin(t * 3.14159);
-    t = seg(6.0); p = mix(p, rotY(aS7, ang), t); burst += sin(t * 3.14159);
+    // Each shape gets its own motion: symmetric ones spin, recognisable ones sway so they stay readable
+    float sway = sin(uTime * 0.35);
+    t = seg(0.0); p = mix(p, rotX(rotY(aS1, sway * 0.5 - 0.45), 0.38), t); burst += sin(t * 3.14159);
+    t = seg(1.0); p = mix(p, rotX(rotY(aS2, ang), 0.3), t); burst += sin(t * 3.14159);
+    t = seg(2.0); p = mix(p, rotX(rotY(aS3, sway * 0.55), 0.08), t); burst += sin(t * 3.14159);
+    t = seg(3.0); p = mix(p, rotX(rotY(aS4, ang * 0.8 + 0.4), 0.42), t); burst += sin(t * 3.14159);
+    t = seg(4.0); p = mix(p, rotX(rotY(aS5, sway * 0.7 - 0.25), 0.12), t); burst += sin(t * 3.14159);
+    t = seg(5.0); p = mix(p, rotX(rotY(aS6, ang), 0.3), t); burst += sin(t * 3.14159);
+    t = seg(6.0); p = mix(p, rotY(aS7, sway * 0.25), t); burst += sin(t * 3.14159);
     t = seg(7.0); p = mix(p, aS8, t); burst += sin(t * 3.14159);
 
     // Assemble from the scattered cloud on first load
@@ -121,13 +122,13 @@ function buildGeometry(n: number, mobile: boolean) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(textShape("HITESH", n, mobile ? 9.5 : 10.5, FONT), 3));
   const shapes = [
-    coreShape(n),
-    connectorShape(n),
-    servicesShape(n),
-    agentShape(n),
-    galaxyShape(n),
-    waveShape(n),
-    knotShape(n),
+    laptopShape(n),
+    ragShape(n),
+    gearShape(n),
+    capShape(n),
+    brainShape(n),
+    globeShape(n),
+    textShape("</>", n, 4.6, FONT),
     textShape("@", n, 4.2, FONT),
   ];
   shapes.forEach((s, i) => geo.setAttribute(`aS${i + 1}`, new THREE.BufferAttribute(s, 3)));

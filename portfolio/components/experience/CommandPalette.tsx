@@ -17,6 +17,12 @@ export default function CommandPalette() {
   const [index, setIndex] = useState(0);
   const [toast, setToast] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // Keep the highlighted command visible when moving through the list with the arrow keys
+  useEffect(() => {
+    list.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [index]);
 
   const items = useMemo<Item[]>(
     () => [
@@ -131,10 +137,10 @@ export default function CommandPalette() {
                 aria-label="Search commands"
                 className="w-full border-b border-line bg-transparent px-5 py-4 text-lg text-text placeholder:text-muted focus:outline-none focus-visible:outline-none"
               />
-              <ul className="max-h-[50vh] overflow-y-auto p-2" role="listbox" data-lenis-prevent>
+              <ul ref={list} className="max-h-[50vh] overflow-y-auto p-2" role="listbox" data-lenis-prevent>
                 {filtered.length === 0 && <li className="px-3 py-6 text-center text-muted">No matches. Try “contact” or “work”.</li>}
                 {filtered.map((item, i) => (
-                  <li key={item.id} role="option" aria-selected={i === index}>
+                  <li key={item.id} role="option" aria-selected={i === index} data-index={i}>
                     <button
                       type="button"
                       onMouseEnter={() => setIndex(i)}

@@ -1,18 +1,25 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { profile } from "@/lib/content";
-import { scrollToId } from "@/lib/scenes";
+import { scrollToId, store } from "@/lib/scenes";
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
 export default function Hero() {
   // Waits for the loading screen to clear before the copy arrives
   const d = 2.1;
+  const found = useFoundName();
   return (
     <section id="top" className="relative flex min-h-[100svh] flex-col justify-end">
       <p className="pointer-events-none absolute inset-x-0 top-[17%] hidden text-center text-sm text-muted md:block">
-        <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d + 1.2, duration: 1 }}>
+        <motion.span
+          className="inline-block"
+          initial={{ opacity: 0, y: 0 }}
+          animate={found ? { opacity: 0, y: -8 } : { opacity: 1, y: 0 }}
+          transition={found ? { delay: 1.2, duration: 0.8 } : { delay: d + 1.2, duration: 1 }}
+        >
           Move your cursor through the name
         </motion.span>
       </p>
@@ -57,7 +64,7 @@ export default function Hero() {
           <div className="mt-7 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => scrollToId("connectors")}
+              onClick={() => scrollToId("experience")}
               className="rounded-full bg-amber px-6 py-3 font-medium text-ink transition-transform hover:-translate-y-0.5"
             >
               See my work
@@ -83,4 +90,27 @@ export default function Hero() {
       </motion.div>
     </section>
   );
+}
+
+/**
+ * True once the visitor has moved their cursor through the particle name,
+ * so the hint above it can fade away after it has done its job.
+ */
+function useFoundName() {
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      const { x, y, active } = store.pointer;
+      // The name sits roughly in this band of the screen while the intro scene is showing
+      if (active && store.introStart >= 0 && store.scene < 0.3 && Math.abs(x) < 0.8 && y > -0.02 && y < 0.52) {
+        setFound(true);
+        return;
+      }
+      raf = requestAnimationFrame(check);
+    };
+    raf = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return found;
 }

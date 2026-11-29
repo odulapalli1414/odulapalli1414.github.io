@@ -4,25 +4,26 @@ import type Lenis from "lenis";
 export const scenes = [
   { id: "top", label: "Intro" },
   { id: "about", label: "About" },
-  { id: "connectors", label: "Connectors" },
-  { id: "services", label: "Microservices" },
-  { id: "agent", label: "AI agent" },
+  { id: "experience", label: "Experience" },
   { id: "skills", label: "Skills" },
-  { id: "projects", label: "Projects" },
+  { id: "education", label: "Education" },
+  { id: "publication", label: "Publication" },
+  { id: "community", label: "Community" },
   { id: "terminal", label: "Terminal" },
   { id: "contact", label: "Contact" },
 ] as const;
 
 // Where the particle shape sits for each scene: world-space offset and scale.
+// Shapes: name, laptop, vector database, gears, graduation cap, brain, globe, </>, @
 export const desktopPlacement = [
   { x: 0, y: 0.85, s: 1 },
-  { x: 3.3, y: 0, s: 0.78 },
-  { x: 3.1, y: 0.1, s: 0.78 },
-  { x: -3.2, y: 0.1, s: 0.78 },
-  { x: 2.9, y: 0, s: 0.6 },
-  { x: -3.1, y: 0, s: 0.82 },
-  { x: 3.2, y: 0, s: 0.62 },
-  { x: -3.3, y: 0, s: 0.95 },
+  { x: 3.3, y: 0, s: 0.82 },
+  { x: 3.7, y: 0, s: 0.66 },
+  { x: -3.3, y: 0, s: 0.92 },
+  { x: 3.3, y: 0.1, s: 0.95 },
+  { x: -3.3, y: 0.1, s: 0.9 },
+  { x: 3.3, y: 0, s: 0.85 },
+  { x: -3.3, y: 0, s: 1 },
   { x: 3.2, y: 0, s: 1 },
 ];
 

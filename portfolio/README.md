@@ -16,12 +16,12 @@ Then open http://localhost:3000.
 
 All text (intro, work case studies, skills, projects, links) lives in `lib/content.ts`.
 
-- Add a side project: add an entry to the `projects` array.
+- Add a side project: add an entry to the `projects` array, uncomment `<Projects />` in `app/page.tsx`, and add a `projects` scene to `lib/scenes.ts`.
 - Add a resume: put `resume.pdf` in `public/` and set `resume: "/resume.pdf"` in `profile`.
 
 ## Structure
 
-- `components/experience/ParticleField.tsx`: the WebGL particle field. 16,000 particles morph between nine shapes (your name, an AI core, the connector network, microservices, the agent pipeline, a galaxy, a wave, a torus knot and an @) as you scroll, using a custom GLSL shader.
+- `components/experience/ParticleField.tsx`: the WebGL particle field. 16,000 particles morph between nine shapes, one per section (name, laptop, vector database, gears, graduation cap, brain, globe, </> and @) as you scroll, using a custom GLSL shader.
 - `lib/shapes.ts`: the point clouds for each shape.
 - `lib/scenes.ts`: the scene order and where each shape sits on screen.
 - `components/experience/`: smooth scrolling (Lenis), the loading intro, custom cursor, section rail and the Ctrl+K command palette.

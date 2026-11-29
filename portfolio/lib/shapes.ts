@@ -79,207 +79,349 @@ export function textShape(text: string, n: number, width: number, font: string):
   });
 }
 
-/** Scene 1: an AI core, a sphere with an inner cloud and two orbit rings. */
-export const coreShape: Gen = (n) =>
-  fill(n, (i, p) => {
-    const r = Math.random();
-    if (r < 0.68) {
-      // Fibonacci sphere for even coverage
-      const k = i + 0.5;
-      const phi = Math.acos(1 - (2 * (k % n)) / n);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * k;
-      const rad = 2 + gauss() * 0.04;
-      p[0] = Math.cos(theta) * Math.sin(phi) * rad;
-      p[1] = Math.sin(theta) * Math.sin(phi) * rad;
-      p[2] = Math.cos(phi) * rad;
-    } else if (r < 0.84) {
-      const rad = Math.cbrt(Math.random()) * 1.1;
-      const t = rand(0, TAU);
-      const u = rand(-1, 1);
-      const s = Math.sqrt(1 - u * u);
-      p[0] = s * Math.cos(t) * rad;
-      p[1] = s * Math.sin(t) * rad;
-      p[2] = u * rad;
-    } else {
-      const t = rand(0, TAU);
-      const ring = Math.random() < 0.5;
-      const rad = (ring ? 2.9 : 3.3) + gauss() * 0.03;
-      p[0] = Math.cos(t) * rad;
-      p[1] = 0;
-      p[2] = Math.sin(t) * rad;
-      rotX(p, ring ? 0.45 : -0.3);
-      if (!ring) {
-        const x = p[0];
-        p[0] = x * Math.cos(0.6) - p[1] * Math.sin(0.6);
-        p[1] = x * Math.sin(0.6) + p[1] * Math.cos(0.6);
-      }
-    }
-  });
+type V3 = [number, number, number];
 
-/** Scene 2: source nodes on a tilted ring streaming into a central core. */
-export const connectorShape: Gen = (n) => {
-  const nodes = 8;
-  const R = 3.1;
-  const nodePos = Array.from({ length: nodes }, (_, i) => {
-    const a = (i / nodes) * TAU;
-    return [Math.cos(a) * R, Math.sin(a) * R * 0.4, Math.sin(a) * R * 0.7] as const;
-  });
+/** Pick a random point on the segment a→b. */
+function onSeg(p: V3, a: readonly number[], b: readonly number[], jitter = 0.015) {
+  const t = Math.random();
+  p[0] = a[0] + (b[0] - a[0]) * t + gauss() * jitter;
+  p[1] = a[1] + (b[1] - a[1]) * t + gauss() * jitter;
+  p[2] = a[2] + (b[2] - a[2]) * t + gauss() * jitter;
+}
+
+/** Pick a random point on the outline of a polygon given as a closed list of corners. */
+function onPoly(p: V3, pts: readonly (readonly number[])[], jitter = 0.015) {
+  const i = Math.floor(Math.random() * pts.length);
+  onSeg(p, pts[i], pts[(i + 1) % pts.length], jitter);
+}
+
+/** Point on a horizontal ellipse (circle when rx = rz). */
+function onRing(p: V3, cx: number, cy: number, cz: number, rx: number, rz: number, jitter = 0.015) {
+  const t = rand(0, TAU);
+  p[0] = cx + Math.cos(t) * rx + gauss() * jitter;
+  p[1] = cy + gauss() * jitter;
+  p[2] = cz + Math.sin(t) * rz + gauss() * jitter;
+}
+
+/** About: a laptop with lines of code on its screen. */
+export const laptopShape: Gen = (n) => {
+  const W = 4.4;
+  const H = 2.7;
+  const D = 2.8;
+  const lean = -0.22; // screen tilts back
+  const base = -1.1;
+  // Screen corners, hinged along the back edge of the base
+  const sc = (x: number, y: number): number[] => [x, base + Math.cos(lean) * y, -D / 2 + Math.sin(lean) * y];
+  const screen = [sc(-W / 2, 0), sc(W / 2, 0), sc(W / 2, H), sc(-W / 2, H)];
+  const inner = [sc(-W / 2 + 0.18, 0.2), sc(W / 2 - 0.18, 0.2), sc(W / 2 - 0.18, H - 0.18), sc(-W / 2 + 0.18, H - 0.18)];
+  const deck = [
+    [-W / 2, base, -D / 2],
+    [W / 2, base, -D / 2],
+    [W / 2 + 0.1, base, D / 2],
+    [-W / 2 - 0.1, base, D / 2],
+  ];
+  // Indented "code" lines: [indent, length]
+  const code = [
+    [0, 0.55], [0.3, 0.7], [0.3, 0.45], [0.6, 0.62], [0.6, 0.35], [0.3, 0.5], [0, 0.3], [0, 0.66], [0.3, 0.4],
+  ];
   return fill(n, (_, p) => {
     const r = Math.random();
-    const node = nodePos[Math.floor(Math.random() * nodes)];
-    if (r < 0.3) {
-      p[0] = node[0] + gauss() * 0.12;
-      p[1] = node[1] + gauss() * 0.12;
-      p[2] = node[2] + gauss() * 0.12;
-    } else if (r < 0.4) {
-      // A small halo ring around each source
+    if (r < 0.2) onPoly(p, screen, 0.012);
+    else if (r < 0.28) onPoly(p, inner, 0.008);
+    else if (r < 0.52) {
+      // Code lines on the screen
+      const row = Math.floor(Math.random() * code.length);
+      const [ind, len] = code[row];
+      const innerW = W - 0.7;
+      const x0 = -innerW / 2 + ind * 1.2;
+      const x = x0 + Math.random() * len * innerW * 0.75;
+      const y = H - 0.45 - row * ((H - 0.75) / code.length);
+      const c = sc(x, y + gauss() * 0.02);
+      p[0] = c[0];
+      p[1] = c[1];
+      p[2] = c[2] + 0.01;
+    } else if (r < 0.7) onPoly(p, deck, 0.012);
+    else if (r < 0.9) {
+      // Key grid
+      const kx = Math.floor(Math.random() * 13);
+      const kz = Math.floor(Math.random() * 5);
+      p[0] = -W / 2 + 0.4 + kx * ((W - 0.8) / 12) + rand(-0.1, 0.1);
+      p[1] = base + 0.01;
+      p[2] = -D / 2 + 0.3 + kz * 0.26 + rand(-0.07, 0.07);
+    } else {
+      // Trackpad
+      onPoly(p, [
+        [-0.75, base, 0.55],
+        [0.75, base, 0.55],
+        [0.75, base, 1.2],
+        [-0.75, base, 1.2],
+      ], 0.01);
+    }
+    p[1] -= 0.1;
+  });
+};
+
+/** Experience: documents from many sources streaming into a vector database. */
+export const ragShape: Gen = (n) => {
+  const R = 1.25;
+  const disks = [-1.2, -0.45, 0.3];
+  const h = 0.6;
+  const docs = Array.from({ length: 7 }, (_, i) => {
+    const a = (i / 7) * TAU + 0.3;
+    return [Math.cos(a) * 3.3, 1.1 + Math.sin(i * 2.1) * 0.9, Math.sin(a) * 3.3] as const;
+  });
+  const top = [0, disks[2] + h, 0];
+  return fill(n, (_, p) => {
+    const r = Math.random();
+    if (r < 0.34) {
+      // Rims of the three stacked disks
+      const d = disks[Math.floor(Math.random() * 3)];
+      onRing(p, 0, Math.random() < 0.5 ? d : d + h, 0, R, R * 1, 0.012);
+    } else if (r < 0.48) {
+      // Cylinder walls
+      const d = disks[Math.floor(Math.random() * 3)];
       const t = rand(0, TAU);
-      p[0] = node[0] + Math.cos(t) * 0.34;
-      p[1] = node[1] + Math.sin(t) * 0.34;
-      p[2] = node[2];
-    } else if (r < 0.82) {
-      // Quadratic bezier from node to centre, bowed upward
+      p[0] = Math.cos(t) * R;
+      p[1] = d + Math.random() * h;
+      p[2] = Math.sin(t) * R;
+    } else if (r < 0.54) {
+      // Top cap
+      const t = rand(0, TAU);
+      const rr = Math.sqrt(Math.random()) * R;
+      p[0] = Math.cos(t) * rr;
+      p[1] = top[1];
+      p[2] = Math.sin(t) * rr;
+    } else if (r < 0.76) {
+      // Document cards: outline plus text lines
+      const d = docs[Math.floor(Math.random() * docs.length)];
+      const w = 0.5;
+      const hh = 0.66;
+      if (Math.random() < 0.55) {
+        onPoly(p, [
+          [d[0] - w / 2, d[1] - hh / 2, d[2]],
+          [d[0] + w / 2, d[1] - hh / 2, d[2]],
+          [d[0] + w / 2, d[1] + hh / 2, d[2]],
+          [d[0] - w / 2, d[1] + hh / 2, d[2]],
+        ], 0.008);
+      } else {
+        const row = Math.floor(Math.random() * 4);
+        p[0] = d[0] - w / 2 + 0.1 + Math.random() * (w - 0.2) * (row === 3 ? 0.6 : 1);
+        p[1] = d[1] + hh / 2 - 0.16 - row * 0.12;
+        p[2] = d[2];
+      }
+    } else {
+      // Streams from each document down into the database
+      const d = docs[Math.floor(Math.random() * docs.length)];
       const t = Math.random();
-      const mx = node[0] * 0.5;
-      const my = node[1] * 0.5 + 1;
-      const mz = node[2] * 0.5;
+      const mx = d[0] * 0.45;
+      const my = d[1] + 0.9;
+      const mz = d[2] * 0.45;
       const a = (1 - t) * (1 - t);
       const b = 2 * (1 - t) * t;
-      p[0] = a * node[0] + b * mx + gauss() * 0.025;
-      p[1] = a * node[1] + b * my + gauss() * 0.025;
-      p[2] = a * node[2] + b * mz + gauss() * 0.025;
-    } else {
-      const t = rand(0, TAU);
-      const u = rand(-1, 1);
-      const s = Math.sqrt(1 - u * u);
-      const rad = 0.75;
-      p[0] = s * Math.cos(t) * rad;
-      p[1] = s * Math.sin(t) * rad;
-      p[2] = u * rad;
+      p[0] = a * d[0] + b * mx + gauss() * 0.02;
+      p[1] = a * d[1] + b * my + t * t * top[1] + gauss() * 0.02;
+      p[2] = a * d[2] + b * mz + gauss() * 0.02;
     }
   });
 };
 
-/** Scene 3: a gateway routing traffic to three separate service blocks. */
-export const servicesShape: Gen = (n) => {
-  const centers = [-2.3, 0, 2.3];
-  const size = 1.25;
-  const gate = [0, 2.1, 0];
+/** Skills: two meshing gears. */
+export const gearShape: Gen = (n) => {
+  const gears = [
+    { cx: -0.95, cy: 0.45, R: 1.55, teeth: 12, phase: 0 },
+    { cx: 1.62, cy: -1.05, R: 0.98, teeth: 8, phase: Math.PI / 8 },
+  ];
+  const outline = (g: (typeof gears)[number], t: number) => {
+    // Square-ish tooth profile
+    const s = Math.sin(t * g.teeth + g.phase);
+    const tooth = Math.max(-1, Math.min(1, s * 3));
+    return g.R + tooth * 0.17;
+  };
   return fill(n, (_, p) => {
+    const g = Math.random() < 0.64 ? gears[0] : gears[1];
     const r = Math.random();
-    const cx = centers[Math.floor(Math.random() * 3)];
-    const cy = -0.6;
-    if (r < 0.5) {
-      // Cube edges
-      const h = size / 2;
-      const axis = Math.floor(Math.random() * 3);
-      const s1 = Math.random() < 0.5 ? -h : h;
-      const s2 = Math.random() < 0.5 ? -h : h;
-      const t = rand(-h, h);
-      const v = axis === 0 ? [t, s1, s2] : axis === 1 ? [s1, t, s2] : [s1, s2, t];
-      p[0] = cx + v[0];
-      p[1] = cy + v[1];
-      p[2] = v[2];
-    } else if (r < 0.75) {
-      // Faint cube faces
-      const h = size / 2;
-      const face = Math.floor(Math.random() * 6);
-      const a = rand(-h, h);
-      const b = rand(-h, h);
-      const s = face % 2 ? h : -h;
-      const v = face < 2 ? [s, a, b] : face < 4 ? [a, s, b] : [a, b, s];
-      p[0] = cx + v[0];
-      p[1] = cy + v[1];
-      p[2] = v[2];
-    } else if (r < 0.9) {
-      // Routes from the gateway down to each service
-      const t = Math.random();
-      p[0] = gate[0] + (cx - gate[0]) * t + gauss() * 0.02;
-      p[1] = gate[1] + (cy + size / 2 - gate[1]) * t + gauss() * 0.02;
-      p[2] = gauss() * 0.02;
-    } else {
-      p[0] = gate[0] + gauss() * 0.16;
-      p[1] = gate[1] + gauss() * 0.16;
-      p[2] = gauss() * 0.16;
-    }
-  });
-};
-
-/** Scene 4: an agent pipeline, four stage rings joined by a double-helix stream. */
-export const agentShape: Gen = (n) => {
-  const stages = [-3, -1, 1, 3];
-  return fill(n, (_, p) => {
-    const r = Math.random();
-    if (r < 0.38) {
-      const x = stages[Math.floor(Math.random() * 4)];
-      const t = rand(0, TAU);
-      const rad = 0.75 + gauss() * 0.03;
-      p[0] = x + gauss() * 0.03;
-      p[1] = Math.cos(t) * rad;
-      p[2] = Math.sin(t) * rad;
-    } else if (r < 0.88) {
-      const x = rand(-3.8, 3.8);
-      const strand = Math.random() < 0.5 ? 0 : Math.PI;
-      const a = x * 2.4 + strand;
-      p[0] = x;
-      p[1] = Math.cos(a) * 0.32 + gauss() * 0.02;
-      p[2] = Math.sin(a) * 0.32 + gauss() * 0.02;
-    } else {
-      p[0] = rand(-3.8, 3.8);
-      p[1] = gauss() * 0.5;
-      p[2] = gauss() * 0.5;
-    }
-  });
-};
-
-/** Scene 5: a three-arm spiral galaxy for the skills section. */
-export const galaxyShape: Gen = (n) =>
-  fill(n, (_, p) => {
-    if (Math.random() < 0.12) {
-      p[0] = gauss() * 0.35;
-      p[1] = gauss() * 0.2;
-      p[2] = gauss() * 0.35;
-    } else {
-      const arm = Math.floor(Math.random() * 3);
-      const r = Math.pow(Math.random(), 0.7) * 3.4;
-      const a = (arm / 3) * TAU + r * 1.35 + gauss() * 0.18;
-      p[0] = Math.cos(a) * r + gauss() * 0.08;
-      p[1] = gauss() * 0.12 * (1 - r / 3.6);
-      p[2] = Math.sin(a) * r + gauss() * 0.08;
-    }
-    // Tilt is applied in the shader, after the spin, so the disk never turns edge-on
-  });
-
-/** Scene 6: a rippling surface for projects in progress. */
-export const waveShape: Gen = (n) => {
-  const side = Math.ceil(Math.sqrt(n));
-  return fill(n, (i, p) => {
-    const gx = (i % side) / (side - 1);
-    const gz = Math.floor(i / side) / (side - 1);
-    const x = (gx - 0.5) * 7;
-    const z = (gz - 0.5) * 7;
-    p[0] = x;
-    p[1] = Math.sin(x * 1.1) * Math.cos(z * 0.9) * 0.55;
-    p[2] = z;
-  });
-};
-
-/** Scene 7: a torus knot, a nod to loops in code, for the terminal. */
-export const knotShape: Gen = (n) =>
-  fill(n, (_, p) => {
     const t = rand(0, TAU);
-    const P = 2;
-    const Q = 3;
-    const R = 1.75;
-    const r = 0.62;
-    const cx = (R + r * Math.cos(Q * t)) * Math.cos(P * t);
-    const cy = (R + r * Math.cos(Q * t)) * Math.sin(P * t);
-    const cz = r * Math.sin(Q * t);
-    const tube = 0.18;
-    p[0] = cx + gauss() * tube * 0.5;
-    p[1] = cy + gauss() * tube * 0.5;
-    p[2] = cz + gauss() * tube * 0.5;
+    const z = Math.random() < 0.5 ? -0.22 : 0.22;
+    if (r < 0.5) {
+      const rr = outline(g, t);
+      p[0] = g.cx + Math.cos(t) * rr;
+      p[1] = g.cy + Math.sin(t) * rr;
+      p[2] = z + gauss() * 0.01;
+    } else if (r < 0.62) {
+      // Tooth side walls between the two faces
+      const rr = outline(g, t);
+      p[0] = g.cx + Math.cos(t) * rr;
+      p[1] = g.cy + Math.sin(t) * rr;
+      p[2] = rand(-0.22, 0.22);
+    } else if (r < 0.74) {
+      // Inner rim and hub
+      const rr = Math.random() < 0.6 ? g.R * 0.72 : g.R * 0.22;
+      p[0] = g.cx + Math.cos(t) * rr;
+      p[1] = g.cy + Math.sin(t) * rr;
+      p[2] = z;
+    } else if (r < 0.92) {
+      // Spokes
+      const k = Math.floor(Math.random() * 5);
+      const a = (k / 5) * TAU + g.phase;
+      const rr = rand(g.R * 0.22, g.R * 0.72);
+      p[0] = g.cx + Math.cos(a) * rr + gauss() * 0.03;
+      p[1] = g.cy + Math.sin(a) * rr + gauss() * 0.03;
+      p[2] = z;
+    } else {
+      // Soft fill of the rim band
+      const rr = rand(g.R * 0.72, g.R - 0.15);
+      p[0] = g.cx + Math.cos(t) * rr;
+      p[1] = g.cy + Math.sin(t) * rr;
+      p[2] = z;
+    }
   });
+};
+
+/** Education: a graduation cap with a tassel. */
+export const capShape: Gen = (n) => {
+  const s = 1.75;
+  const y = 0.55;
+  const board = [
+    [0, y, -s],
+    [s, y, 0],
+    [0, y, s],
+    [-s, y, 0],
+  ];
+  return fill(n, (_, p) => {
+    const r = Math.random();
+    if (r < 0.28) onPoly(p, board, 0.012);
+    else if (r < 0.46) {
+      // Board surface
+      const u = rand(-1, 1);
+      const v = rand(-1, 1);
+      p[0] = (u - v) * s * 0.5;
+      p[1] = y + 0.02;
+      p[2] = (u + v) * s * 0.5;
+    } else if (r < 0.72) {
+      // Skull cap: a short flared cylinder under the board
+      const t = rand(0, TAU);
+      const k = Math.random();
+      const rad = 1.05 - k * 0.12;
+      p[0] = Math.cos(t) * rad;
+      p[1] = y - 0.05 - k * 0.95;
+      p[2] = Math.sin(t) * rad;
+    } else if (r < 0.8) onRing(p, 0, y - 1, 0, 0.93, 0.93, 0.012);
+    else if (r < 0.84) {
+      p[0] = gauss() * 0.07;
+      p[1] = y + 0.08 + Math.abs(gauss()) * 0.05;
+      p[2] = gauss() * 0.07;
+    } else if (r < 0.92) {
+      // Cord from the button to the front corner, then down
+      if (Math.random() < 0.5) onSeg(p, [0, y + 0.06, 0], [s * 0.92, y + 0.04, 0], 0.012);
+      else onSeg(p, [s * 0.92, y, 0], [s * 0.92, y - 1.15, 0], 0.012);
+    } else {
+      // Tassel fringe
+      p[0] = s * 0.92 + gauss() * 0.06;
+      p[1] = y - 1.15 - Math.random() * 0.45;
+      p[2] = gauss() * 0.06;
+    }
+  });
+};
+
+/** Publication: a brain, for the MRI brain-tumour research. Side view, front facing +x. */
+export const brainShape: Gen = (n) => {
+  const a = 2.15;
+  const b = 1.45;
+  const c = 1.6;
+  const surface = (p: V3) => {
+    const u = rand(-1, 1);
+    const t = rand(0, TAU);
+    const s = Math.sqrt(1 - u * u);
+    let x = s * Math.cos(t) * a;
+    let y = u * b;
+    let z = s * Math.sin(t) * c;
+    // Flatter underside, fuller frontal lobe
+    if (y < -0.55) y = -0.55 + (y + 0.55) * 0.45;
+    if (x > 0) y += 0.12 * (x / a);
+    // Longitudinal fissure between hemispheres
+    z += Math.sign(z || 1) * 0.08;
+    x *= 1;
+    p[0] = x;
+    p[1] = y;
+    p[2] = z;
+  };
+  return fill(n, (_, p) => {
+    const r = Math.random();
+    if (r < 0.8) {
+      // Favour points along winding "sulci" so the folds read clearly
+      for (let k = 0; k < 6; k++) {
+        surface(p);
+        const f =
+          Math.sin(p[0] * 3.4 + Math.sin(p[1] * 2.6) * 1.6) * Math.cos(p[1] * 3.1 + Math.sin(p[2] * 2.2 + p[0]) * 1.4);
+        if (Math.abs(f) < 0.22 || k === 5) break;
+      }
+      const bump = 1 + Math.sin(p[0] * 7 + p[1] * 5) * 0.025;
+      p[0] *= bump;
+      p[1] *= bump;
+      p[2] *= bump;
+    } else if (r < 0.92) {
+      // Cerebellum
+      const u = rand(-1, 1);
+      const t = rand(0, TAU);
+      const s = Math.sqrt(1 - u * u);
+      p[0] = -1.45 + s * Math.cos(t) * 0.75;
+      p[1] = -0.95 + u * 0.42;
+      p[2] = s * Math.sin(t) * 1.05;
+      if (Math.random() < 0.5) p[1] += Math.sin(p[2] * 18) * 0.03;
+    } else {
+      // Brain stem
+      const t = rand(0, TAU);
+      const k = Math.random();
+      p[0] = -0.65 + k * 0.15 + Math.cos(t) * 0.24;
+      p[1] = -0.85 - k * 1.15;
+      p[2] = Math.sin(t) * 0.24;
+    }
+  });
+};
+
+/** Community: a wireframe globe with an orbit of connection points. */
+export const globeShape: Gen = (n) => {
+  const R = 2.05;
+  return fill(n, (_, p) => {
+    const r = Math.random();
+    if (r < 0.36) {
+      // Latitude lines
+      const k = Math.floor(Math.random() * 9);
+      const lat = -Math.PI / 2 + ((k + 1) / 10) * Math.PI;
+      const t = rand(0, TAU);
+      p[0] = Math.cos(lat) * Math.cos(t) * R;
+      p[1] = Math.sin(lat) * R;
+      p[2] = Math.cos(lat) * Math.sin(t) * R;
+    } else if (r < 0.72) {
+      // Longitude lines
+      const k = Math.floor(Math.random() * 12);
+      const lon = (k / 12) * Math.PI;
+      const t = rand(0, TAU);
+      p[0] = Math.cos(t) * Math.cos(lon) * R;
+      p[1] = Math.sin(t) * R;
+      p[2] = Math.cos(t) * Math.sin(lon) * R;
+    } else if (r < 0.84) {
+      // Faint surface
+      const u = rand(-1, 1);
+      const t = rand(0, TAU);
+      const s = Math.sqrt(1 - u * u);
+      p[0] = s * Math.cos(t) * R;
+      p[1] = u * R;
+      p[2] = s * Math.sin(t) * R;
+    } else if (r < 0.95) {
+      onRing(p, 0, 0, 0, 2.85, 2.85, 0.015);
+      rotX(p, 0.4);
+    } else {
+      // People: bright nodes on the orbit
+      const k = Math.floor(Math.random() * 6);
+      const t = (k / 6) * TAU;
+      p[0] = Math.cos(t) * 2.85 + gauss() * 0.07;
+      p[1] = gauss() * 0.07;
+      p[2] = Math.sin(t) * 2.85 + gauss() * 0.07;
+      rotX(p, 0.4);
+    }
+  });
+};
 
 /** Starting positions: a wide, loose cloud the name assembles from. */
 export const scatterShape: Gen = (n) =>

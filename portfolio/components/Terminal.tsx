@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { about, profile, projects, skills, work } from "@/lib/content";
+import { about, community, education, experience, profile, publication, skills } from "@/lib/content";
 import { Kicker, Reveal, Scene } from "./ui";
 
 type Line = { kind: "in" | "out" | "accent"; text: string };
@@ -12,9 +12,11 @@ const commands: Record<string, () => Line[]> = {
   help: () => [
     { kind: "out", text: "Available commands:" },
     { kind: "out", text: "  whoami       who I am" },
-    { kind: "out", text: "  experience   what I've built at work" },
+    { kind: "out", text: "  experience   what I've built at work, in numbers" },
     { kind: "out", text: "  skills       languages, frameworks and tools" },
-    { kind: "out", text: "  projects     side projects" },
+    { kind: "out", text: "  education    degrees and scores" },
+    { kind: "out", text: "  publication  my research paper" },
+    { kind: "out", text: "  community    outreach I've taken part in" },
     { kind: "out", text: "  contact      how to reach me" },
     { kind: "out", text: "  github       open my GitHub" },
     { kind: "out", text: "  linkedin     open my LinkedIn" },
@@ -24,16 +26,22 @@ const commands: Record<string, () => Line[]> = {
     { kind: "accent", text: `${profile.name}, ${profile.role}` },
     { kind: "out", text: about.facts.map((f) => `${f.label}: ${f.value}`).join("\n") },
   ],
-  experience: () =>
-    work.cases.flatMap((c, i) => [
-      { kind: "accent" as const, text: `[${i + 1}] ${c.title}` },
-      { kind: "out" as const, text: `    ${c.stack.join(", ")}` },
-    ]),
-  skills: () => skills.map((g) => ({ kind: "out" as const, text: `${g.group.padEnd(10)} ${g.items.join(", ")}` })),
-  projects: () =>
-    projects.length
-      ? projects.map((p) => ({ kind: "out" as const, text: `${p.title}: ${p.description}` }))
-      : [{ kind: "out", text: `Shipping soon. Meanwhile: ${profile.github}` }],
+  experience: () => [
+    { kind: "accent", text: `${experience.role} at ${experience.company}, ${experience.period}` },
+    ...experience.metrics.map((m) => ({ kind: "out" as const, text: `  ${m.value.padEnd(8)} ${m.label}` })),
+    { kind: "out", text: `Areas: ${experience.groups.map((g) => g.title).join(", ")}` },
+  ],
+  skills: () => skills.map((g) => ({ kind: "out" as const, text: `${g.group}: ${g.items.join(", ")}` })),
+  education: () => [
+    ...education.schools.map((s) => ({ kind: "out" as const, text: `${s.period}  ${s.school}, ${s.detail} (${s.score})` })),
+    ...education.certifications.map((c) => ({ kind: "accent" as const, text: `Certified: ${c.name} (${c.issuer})` })),
+  ],
+  publication: () => [
+    { kind: "accent", text: publication.title },
+    { kind: "out", text: `${publication.venue}, ${publication.date}` },
+    { kind: "out", text: `code: ${publication.code}` },
+  ],
+  community: () => community.map((c) => ({ kind: "out" as const, text: `${c.title} (${c.org}, ${c.date})` })),
   contact: () => [
     { kind: "out", text: `email     ${profile.email}` },
     { kind: "out", text: `linkedin  ${profile.linkedin}` },
@@ -53,7 +61,7 @@ const commands: Record<string, () => Line[]> = {
   ],
 };
 
-const suggestions = ["whoami", "experience", "skills", "contact"];
+const suggestions = ["whoami", "experience", "skills", "publication", "contact"];
 
 export default function Terminal() {
   const [lines, setLines] = useState<Line[]>([
